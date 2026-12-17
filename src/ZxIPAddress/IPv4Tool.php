@@ -5,6 +5,8 @@ namespace Halo123450\Zxipdb;
 class IPv4Tool
 {
     const FILE            = __DIR__ . '/../database/ipv4wry.db';
+    /** @var string|null custom db path; null means use const FILE */
+    private static $dbPath = null;
     private static $total = null;
     // 索引区
     private static $index_start_offset;
@@ -14,13 +16,34 @@ class IPv4Tool
     private static $has_initialized = false;
 
     /**
+     * Set a custom IPv4 database path. Pass null to restore the default (const FILE).
+     * Changing the path resets all cached header metadata so the new db is re-read.
+     * @param string|null $path
+     */
+    public static function setDatabasePath($path)
+    {
+        static::$dbPath = ($path === null || $path === '') ? null : $path;
+        static::$total = null;
+        static::$has_initialized = false;
+    }
+
+    /**
+     * Get the database path currently in use.
+     * @return string
+     */
+    public static function getDatabasePath()
+    {
+        return static::$dbPath === null ? static::FILE : static::$dbPath;
+    }
+
+    /**
      * return database record count
      * @return int|string
      */
     public static function total()
     {
         if (null === static::$total) {
-            $fd = fopen(static::FILE, 'rb');
+            $fd = fopen(static::getDatabasePath(), 'rb');
             static::initialize($fd);
             fclose($fd);
         }
@@ -67,7 +90,7 @@ class IPv4Tool
             throw new RuntimeException("error IPv4 address: $ip");
         }
         $ip_bin = inet_pton($ip);
-        $fd     = fopen(static::FILE, 'rb');
+        $fd     = fopen(static::getDatabasePath(), 'rb');
         static::initialize($fd);
         $ip_num     = unpack("N", $ip_bin)[1];
         $ip_find    = static::find($fd, $ip_num, 0, static::$total);
